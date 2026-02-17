@@ -1,0 +1,32 @@
+{
+  "name": "@orionops/db",
+  "private": "true",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "require": "./dist/index.js",
+      "import": "./dist/index.mjs"
+    }
+  },
+  "scripts": {
+    "build": "pnpm exec tsup src/index.ts --format cjs,esm --dts --external @prisma/client --external @prisma/adapter-pg --external pg",
+    "generate": "prisma generate",
+    "migrate:dev": "prisma migrate dev",
+    "studio": "prisma studio"
+  },
+  "version": "0.0.0",
+  "devDependencies": {
+    "@types/node": "^25.2.3",
+    "prisma": "^7.4.0",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.4.0",
+    "@prisma/client": "^7.4.0",
+    "pg": "^8.18.0"
+  }
+}
