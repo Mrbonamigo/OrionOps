@@ -1,36 +1,78 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-/.pnp
+# =====================================================
+# Dependencies
+# =====================================================
+node_modules/
+.pnpm-store/
+.pnp
 .pnp.js
+.yarn/
 .yarn/install-state.gz
 
-# testing
-/coverage
+# =====================================================
+# Build Outputs
+# =====================================================
+dist/
+build/
+.next/
+out/
+coverage/
+.turbo/
 
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# env files (can opt-in for commiting if needed)
-.env*
-
-# vercel
-.vercel
-
-# typescript
+# Nest / Next build artifacts
 *.tsbuildinfo
 next-env.d.ts
+
+# =====================================================
+# Environment Files
+# =====================================================
+.env
+.env.*
+!.env.example
+
+# =====================================================
+# Prisma / Database
+# =====================================================
+*.db
+*.sqlite
+prisma/dev.db
+packages/db/prisma/dev.db
+
+# Generated Prisma client (ignore if auto-generated)
+packages/db/src/generated/
+
+# =====================================================
+# Temporary / Local Dev
+# =====================================================
+tmp/
+cookies.txt
+repo-tree.txt
+a.txt
+b.txt
+ba.txt
+
+# =====================================================
+# IDE / Editors
+# =====================================================
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# =====================================================
+# Logs
+# =====================================================
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# =====================================================
+# OS Files
+# =====================================================
+.DS_Store
+Thumbs.db
+
+# =====================================================
+# Deployment
+# =====================================================
+.vercel
