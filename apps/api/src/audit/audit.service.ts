@@ -20,6 +20,12 @@ export type AuditRecordInput = {
   requestId?: string | null;
 };
 
+export type AuditListInput = {
+  workspaceId: string;
+  limit?: number;
+  cursor?: string | null; // auditEvent.id
+};
+
 @Injectable()
 export class AuditService {
   constructor(private readonly realtime: RealtimeGateway) {}
@@ -54,5 +60,22 @@ export class AuditService {
     this.realtime.emitAuditEvent(input.workspaceId, created);
 
     return created;
+  }
+
+  async list(input: AuditListInput) {
+    const take = Math.min(Math.max(Number(input.limit ?? 50) || 50, 1), 200);
+
+    const rows = await prisma.auditEvent.findMany({
+      where: { workspaceId: input.workspaceId },
+      orderBy: { createdAt: 'desc' },
+      take: take + 1,
+      ...(input.cursor ? { skip: 1, cursor: { id: input.cursor } } : {}),
+    });
+
+    const hasNext = rows.length > take;
+    const items = hasNext ? rows.slice(0, take) : rows;
+    const nextCursor = hasNext ? (items[items.length - 1]?.id ?? null) : null;
+
+    return { items, nextCursor };
   }
 }
