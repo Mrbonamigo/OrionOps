@@ -1,32 +1,26 @@
 // packages/db/src/client.ts
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from "./generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
-let _client: PrismaClient | null = null;
+let prismaSingleton: PrismaClient | null = null;
 
-function init() {
-  const url = process.env.DATABASE_URL;
-  if (!url) {
+function requireEnv(name: string) {
+  const v = process.env[name];
+  if (!v)
     throw new Error(
-      "DATABASE_URL is missing at runtime. Ensure Nest ConfigModule loads .env (apps/api/.env or repo root .env).",
+      `${name} is missing at runtime (process.env.${name} is empty).`,
     );
-  }
-
-  const adapter = new PrismaPg({ connectionString: url });
-  _client = new PrismaClient({ adapter });
-  return _client;
+  return v;
 }
 
 export function getPrisma(): PrismaClient {
-  return _client ?? init();
+  if (prismaSingleton) return prismaSingleton;
+
+  const connectionString = requireEnv("DATABASE_URL");
+  const adapter = new PrismaPg({ connectionString });
+
+  prismaSingleton = new PrismaClient({ adapter });
+  return prismaSingleton;
 }
 
-/**
- * Keeps the old API: prisma.user.findMany(...)
- * but initializes the client only when first accessed.
- */
-export const prisma = new Proxy({} as PrismaClient, {
-  get(_target, prop) {
-    return (getPrisma() as any)[prop];
-  },
-});
+export const prisma = getPrisma();
