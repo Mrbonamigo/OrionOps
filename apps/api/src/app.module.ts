@@ -14,10 +14,7 @@ import { RealtimeModule } from './realtime/realtime.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: [
-        join(__dirname, '..', '.env'),
-        join(__dirname, '..', '..', '..', '.env'),
-      ],
+      envFilePath: ['.env', 'apps/api/.env'],
     }),
     AuthModule,
     WorkspacesModule,

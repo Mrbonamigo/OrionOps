@@ -1,13 +1,10 @@
+// apps/api/src/realtime/realtime.module.ts
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { JwtModule } from '@nestjs/jwt';
 import { RealtimeGateway } from './realtime.gateway';
 
 @Module({
-  imports: [
-    ConfigModule, // ConfigService
-    JwtModule.register({}), // JwtService (we pass secret on verify)
-  ],
+  imports: [ConfigModule],
   providers: [RealtimeGateway],
   exports: [RealtimeGateway],
 })

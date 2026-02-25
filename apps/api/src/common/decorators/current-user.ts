@@ -1,14 +1,10 @@
-import {
-  createParamDecorator,
-  ExecutionContext,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+import type { Request } from 'express';
+import type { AuthUser } from '../../auth/types/auth-user';
 
 export const CurrentUser = createParamDecorator(
-  (_: unknown, ctx: ExecutionContext) => {
-    const req = ctx.switchToHttp().getRequest();
-    const user = req.user;
-    if (!user) throw new UnauthorizedException();
-    return user;
+  (_data: unknown, ctx: ExecutionContext): AuthUser => {
+    const req = ctx.switchToHttp().getRequest<Request & { user?: AuthUser }>();
+    return req.user!;
   },
 );
