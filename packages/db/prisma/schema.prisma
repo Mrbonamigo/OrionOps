@@ -1,7 +1,6 @@
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  moduleFormat = "cjs"
+  provider     = "prisma-client-js"
+
 }
 
 datasource db {
@@ -16,14 +15,14 @@ enum WorkspaceRole {
 }
 
 model User {
-  id               String      @id @default(cuid())
-  email            String      @unique
-  emailVerified    Boolean     @default(false)
+  id               String     @id @default(cuid())
+  email            String     @unique
+  emailVerified    Boolean    @default(false)
   name             String?
   image            String?
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
-  twoFactorEnabled Boolean?    @default(false)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  twoFactorEnabled Boolean?   @default(false)
   sessions         Session[]
   accounts         Account[]
   twoFactor        TwoFactor?
@@ -35,6 +34,7 @@ model User {
   invitesAccepted WorkspaceInvite[] @relation("InviteAcceptedBy")
   invitesRevoked  WorkspaceInvite[] @relation("InviteRevokedBy")
   auditEvents     AuditEvent[]
+  apiKeys         ApiKey[]
 
   @@map("User")
 }
@@ -50,6 +50,7 @@ model Workspace {
 
   invites     WorkspaceInvite[]
   auditEvents AuditEvent[]
+  apiKeys     ApiKey[]
 }
 
 model WorkspaceMember {
@@ -205,4 +206,23 @@ model TwoFactor {
   user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("twoFactor")
+}
+
+model ApiKey {
+  id          String    @id @default(cuid())
+  name        String
+  prefix      String // ex: orx_live_abc123
+  hashedKey   String
+  scopes      String[] // ["projects:read", "projects:write"]
+  workspaceId String
+  createdById String
+  revokedAt   DateTime?
+  lastUsedAt  DateTime?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([workspaceId])
 }

@@ -8,4 +8,9 @@ export default defineConfig({
   target: "es2022",
   sourcemap: true,
   clean: true,
+  external: [
+    "@prisma/client",
+    "@prisma/client/runtime/*",
+    "@prisma/adapter-pg",
+  ],
 });

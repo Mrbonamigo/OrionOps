@@ -1,12 +1,11 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 
-import { BetterAuthGuard } from '../auth/rbac/better-auth.guard';
+import { BetterAuthGuard } from '../auth/guards/better-auth-guard';
 import { CurrentUser } from '../common/decorators/current-user';
+import type { AuthUser } from '../auth/types/auth-user';
 
 import { MembersService } from './members.service';
 import { AcceptInviteDto } from './dto/accept-invite.dto';
-
-type AuthUser = { id: string; email: string; name: string | null };
 
 @Controller('invites')
 @UseGuards(BetterAuthGuard)
