@@ -272,163 +272,215 @@ or
 
 E aqui está o roadmap do projeto OrionOps detalhado com todas as etapas que já fizemos e que ainda faltam:
 
-RoadMap:
-Fase 0 — Foundation (estrutura e regras do jogo)
+# OrionOps — Project State
+
+Last Updated: 2026-02-25
+Branch: feat/marketing-changelog-2fa
+Current Phase: Fase 1 — Identity
+
+---
+
+# VISÃO DO PRODUTO
+
+OrionOps é um SaaS multi-tenant com RBAC, auditoria corporativa,
+jobs assíncronos robustos, observabilidade e billing real.
+
+Objetivo: construir um sistema que pareça produção real,
+não apenas um CRUD acadêmico.
+
+---
+
+# ROADMAP OFICIAL
+
+## Fase 0 — Foundation (estrutura e regras do jogo)
 
 Saídas:
 
-Monorepo (pnpm + turborepo), lint/format, conventions, env, Docker Compose
+- Monorepo (pnpm + turborepo)
+- Lint / format / conventions
+- Env config + Docker Compose
+- docs/ (VISION, ARCHITECTURE, DECISIONS, ROADMAP)
+- Postgres rodando
+- Prisma migrations estruturadas
 
-docs/ (VISION, ARCHITECTURE, DECISIONS, ROADMAP)
+Status: ✅ Concluída
 
-Postgres rodando + Prisma migrations (sua modelagem já entra aqui)
+---
 
-Fase 1 — Identity (auth + multi-tenant de verdade)
-
-Saídas:
-
-Auth (email/senha + Google OAuth) e sessão
-
-Multi-tenant: workspaceId em tudo + isolamento
-
-RBAC (roles + permissions), convites, membership
-
-API Keys (para integrações) + escopos
-
-Rate limit básico (login, endpoints sensíveis)
-
-Fase 2 — Core Data (o “produto” nasce)
+## Fase 1 — Identity (auth + multi-tenant de verdade)
 
 Saídas:
 
-CRUDs principais: Workspaces, Projects, Tasks
+- Auth (email/senha + Google OAuth) + sessão
+- Multi-tenant real (workspaceId em tudo + isolamento)
+- RBAC (roles + permissions)
+- Convites + membership
+- API Keys (integrações) + escopos
+- Rate limit básico (login + endpoints sensíveis)
 
-Cursor pagination, filtros, ordenação
+Status: 🔄 Em andamento (fase ativa)
 
-Validação (Zod), padrões de erro
+Já implementado:
 
-Seeds/dados demo (pra portfólio)
+- Email/senha
+- OAuth
+- 2FA (TOTP + backup codes)
+- Página de Security Settings
+- Challenge determinístico no login
+- Migrações Prisma para TwoFactor 1:1
 
-Fase 3 — Auditoria + trilha de eventos (ouro corporativo)
+Falta para fechar Fase 1:
 
-Saídas:
+- API Keys + escopos
+- Rate limit estruturado
+- Validação final do fluxo 2FA (edge cases)
+- Garantir enforcement consistente de RBAC no backend
 
-Audit log append-only (quem fez o quê, quando, onde)
+---
 
-Event trail por entidade (Task/Project/Workspace)
-
-Outbox pattern (eventos confiáveis pra worker/processamento)
-
-UI: página de auditoria com filtros (usuário, ação, período)
-
-Fase 4 — Jobs assíncronos (fila, retries, idempotência)
-
-Saídas:
-
-Worker com BullMQ: emails, webhooks, exports (CSV/PDF), reindex
-
-Retries, backoff, dead-letter, idempotency keys
-
-Painel interno (admin) pra ver jobs e falhas
-
-Upgrade opcional: workflows longos no Temporal (aprovação humana, esperas, reprocessamento)
-
-Fase 5 — Heavy Features (as “features de emprego”)
-
-Escolhe um combo forte (não precisa tudo de uma vez):
-
-Realtime (comentários/tarefas ao vivo; presença; notifications)
-
-Search (full-text + filtros; Meilisearch ou OpenSearch)
-
-File uploads (S3) + antivírus opcional + quotas
-
-Webhooks (saída) + assinatura + retries
-
-Admin console (impersonation controlado, flags, auditoria)
-
-
-
-Fase 6 — SaaS Product (Stripe + planos + feature gating)
+## Fase 2 — Core Data (o “produto” nasce)
 
 Saídas:
 
-Planos (Free/Pro/Business), limites por workspace
+- CRUDs principais:
+   - Workspaces
+   - Projects
+   - Tasks
+- Cursor pagination
+- Filtros e ordenação
+- Validação com Zod
+- Padrão de erro consistente
+- Seeds/dados demo
 
-Stripe Checkout + Customer Portal
+Status: ⏳ Próxima fase
 
-Webhooks da Stripe (assinatura, pagamento, cancelamento)
+---
 
-Feature gating por plano + usage tracking
-
-Fase 7 — Observabilidade e qualidade (modo “produção”)
-
-Saídas:
-
-OpenTelemetry end-to-end (API + worker + (Go service))
-
-Logs estruturados, tracing, métricas, alertas
-
-Testes: unit (Vitest/Jest), integração (DB), e2e (Playwright)
-
-Segurança: CSP, CSRF onde aplicável, hardening, secrets, backups
-
-Fase 8 — Deploy & “portfolio polish”
+## Fase 3 — Auditoria + trilha de eventos (ouro corporativo)
 
 Saídas:
 
-Deploy automático (CI/CD), ambientes (dev/staging/prod)
+- Audit log append-only
+- Event trail por entidade
+- Outbox pattern
+- UI de auditoria com filtros
 
-Documentação “pra recrutador”: arquitetura, decisões, diagrama simples, screenshots
+Status: 🔒 Futuro
 
-Conta demo + script de seed + guia “como testar em 5 minutos”
+---
 
-O que deixa isso “valorizado” no mercado (e não só grande)
+## Fase 4 — Jobs assíncronos
 
-Multi-tenant + RBAC + Auditoria
+Saídas:
 
-Billing + feature gating
+- Worker com BullMQ
+- Emails
+- Webhooks
+- Exports (CSV/PDF)
+- Retries + backoff
+- Dead-letter queue
+- Idempotency keys
+- Painel admin de jobs
 
-Jobs com retries/idempotência
+Upgrade opcional:
+- Temporal para workflows longos
 
-Observabilidade com OpenTelemetry
+Status: 🔒 Futuro
 
-Realtime + integrações/webhooks
+---
 
-Deploy reproduzível + docs de decisões
+## Fase 5 — Heavy Features
 
-Fase 5 — Heavy Features (Realtime/WebSockets)
+Escolher um combo forte:
 
-NestJS Gateway (Socket.IO) com auth no handshake
+- Realtime (Socket.IO)
+- Search (Meilisearch/OpenSearch)
+- File uploads (S3 + antivírus + quotas)
+- Webhooks assinados
+- Admin console
 
-Rooms (workspace/project/user) + RBAC enforcement
+### Realtime (detalhado)
 
-Eventos padronizados (TASK_UPDATED, COMMENT_CREATED, JOB_FAILED, etc.)
+- NestJS Gateway com auth no handshake
+- Rooms (workspace/project/user)
+- Eventos padronizados
+- Redis adapter (escala horizontal)
+- Notifications bell
+- Observabilidade de conexões
 
-Redis adapter (escala horizontal)
+Bônus opcional:
+- Microserviço Go para ingestão/streaming
 
-UI: notifications bell + live task updates
+Status: 🔒 Futuro
 
-Observabilidade: métricas de conexões, eventos/s, disconnects, latência
+---
 
-Bônus opcional (se quiser 2ª linguagem com propósito)
+## Fase 6 — SaaS Product
 
-Um microserviço Go focado em ingestão/streaming (ex: webhooks/eventos)
+Saídas:
 
-Fase 5 — Heavy Features (Realtime/WebSockets)
+- Planos (Free/Pro/Business)
+- Stripe Checkout
+- Customer Portal
+- Webhooks Stripe
+- Feature gating
+- Usage tracking
 
-NestJS Gateway (Socket.IO) com auth no handshake
+Status: 🔒 Futuro
 
-Rooms (workspace/project/user) + RBAC enforcement
+---
 
-Eventos padronizados (TASK_UPDATED, COMMENT_CREATED, JOB_FAILED, etc.)
+## Fase 7 — Observabilidade e qualidade
 
-Redis adapter (escala horizontal)
+Saídas:
 
-UI: notifications bell + live task updates
+- OpenTelemetry end-to-end
+- Logs estruturados
+- Tracing
+- Métricas + alertas
+- Testes unit / integração / e2e
+- Segurança (CSP, CSRF, hardening, secrets, backups)
 
-Observabilidade: métricas de conexões, eventos/s, disconnects, latência
+Status: 🔒 Futuro
 
-Bônus opcional (se quiser 2ª linguagem com propósito)
+---
 
-Um microserviço Go focado em ingestão/streaming (ex: webhooks/eventos)
+## Fase 8 — Deploy & Portfolio Polish
+
+Saídas:
+
+- CI/CD
+- Ambientes dev/staging/prod
+- Docs de arquitetura
+- Diagrama simples
+- Screenshots
+- Conta demo
+- Script de seed
+- Guia “testar em 5 minutos”
+
+Status: 🔒 Futuro
+
+---
+
+# O QUE VALORIZA O PROJETO NO MERCADO
+
+- Multi-tenant + RBAC + Auditoria
+- Billing + feature gating
+- Jobs com retries + idempotência
+- Observabilidade real
+- Realtime + integrações
+- Deploy reproduzível
+- Documentação de decisões
+
+---
+
+# PRÓXIMO PASSO
+
+Finalizar Fase 1 (Identity):
+
+1) API Keys + escopos
+2) Rate limiting
+3) Revisão final de RBAC enforcement
+4) Fechar edge cases do 2FA
+
+Depois disso: iniciar Fase 2 (Core Data).
