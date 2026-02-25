@@ -76,3 +76,16 @@ Thumbs.db
 # Deployment
 # =====================================================
 .vercel
+
+# Local tree / structure outputs (generated)
+PROJECT_TREE.md
+PROJECT_TREE_*.txt
+PROJECT_TREE_*.md
+TREE.txt
+tree_output.txt
+*_TREE*.txt
+*_TREE*.md
+*tree_output*.txt
+PROJECT_TREE_CLEAN.txtWrite-Host
+.local/
+STRUCTURE.md

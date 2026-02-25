@@ -1,38 +1,96 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
+# =====================================================
 # Dependencies
-node_modules
+# =====================================================
+node_modules/
+.pnpm-store/
 .pnp
 .pnp.js
+.yarn/
+.yarn/install-state.gz
 
-# Local env files
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-# Testing
-coverage
-
-# Turbo
-.turbo
-
-# Vercel
-.vercel
-
+# =====================================================
 # Build Outputs
+# =====================================================
+dist/
+build/
 .next/
 out/
-build
-dist
+coverage/
+.turbo/
 
+# Nest / Next build artifacts
+*.tsbuildinfo
+next-env.d.ts
 
-# Debug
+# =====================================================
+# Environment Files
+# =====================================================
+.env
+.env.*
+!.env.example
+
+# =====================================================
+# Prisma / Database
+# =====================================================
+*.db
+*.sqlite
+prisma/dev.db
+packages/db/prisma/dev.db
+
+# Generated Prisma client (ignore if auto-generated)
+packages/db/src/generated/
+
+# =====================================================
+# Temporary / Local Dev
+# =====================================================
+tmp/
+cookies.txt
+repo-tree.txt
+a.txt
+b.txt
+ba.txt
+
+# =====================================================
+# IDE / Editors
+# =====================================================
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# =====================================================
+# Logs
+# =====================================================
+*.log
 npm-debug.log*
 yarn-debug.log*
-yarn-error.log*
+pnpm-debug.log*
 
-# Misc
+# =====================================================
+# OS Files
+# =====================================================
 .DS_Store
-*.pem
+Thumbs.db
+
+# =====================================================
+# Deployment
+# =====================================================
+.vercel
+
+# =====================================================
+# Docs
+# =====================================================
+docs/STATE.md
+docs/TREE.md
+# Local tree / structure outputs (generated)
+PROJECT_TREE.md
+PROJECT_TREE_*.txt
+PROJECT_TREE_*.md
+TREE.txt
+tree_output.txt
+*_TREE*.txt
+*_TREE*.md
+*tree_output*.txt
+PROJECT_TREE_CLEAN.txtWrite-Host
+.local/
+STRUCTURE.md
