@@ -1,15 +1,10 @@
-"use client";
-
-import { createAuthClient } from "better-auth/client";
+import { createAuthClient } from "better-auth/react";
 import { twoFactorClient } from "better-auth/client/plugins";
 
 export const authClient = createAuthClient({
-  plugins: [
-    twoFactorClient({
-      onTwoFactorRedirect() {
-        // Global redirect when sign-in requires 2FA
-        window.location.href = "/two-factor";
-      },
-    }),
-  ],
+  // Better Auth base URL (the app hosting auth endpoints/callbacks)
+  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001",
+  plugins: [twoFactorClient()],
 });
+
+export const { signIn, signUp, signOut, useSession } = authClient;

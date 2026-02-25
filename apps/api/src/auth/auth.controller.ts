@@ -1,9 +1,19 @@
-import { createAuthClient } from 'better-auth/react';
-import { twoFactorClient } from 'better-auth/client/plugins';
+import { Controller, Get, UseGuards } from "@nestjs/common";
+import { BetterAuthGuard } from "./guards/better-auth-guard";
+import { CurrentUser } from "../common/decorators/current-user";
+import type { AuthUser } from "./types/auth-user";
 
-export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000',
-  plugins: [twoFactorClient()],
-});
+@Controller("auth")
+export class AuthController {
+  @Get("health")
+  health() {
+    return { ok: true };
+  }
 
-export const { signIn, signUp, signOut, useSession } = authClient;
+  // Useful endpoint to validate session/cookie
+  @Get("me")
+  @UseGuards(BetterAuthGuard)
+  me(@CurrentUser() user: AuthUser) {
+    return { user };
+  }
+}

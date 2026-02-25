@@ -26,7 +26,7 @@ model User {
   twoFactorEnabled Boolean?    @default(false)
   sessions         Session[]
   accounts         Account[]
-  twofactors       TwoFactor[]
+  twoFactor        TwoFactor?
 
   memberships   WorkspaceMember[]
   refreshTokens RefreshToken[]
@@ -198,13 +198,11 @@ model Verification {
 }
 
 model TwoFactor {
-  id          String @id
-  secret      String
-  backupCodes String
-  userId      String
-  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String  @id @default(cuid())
+  secret      String?
+  backupCodes String?
+  userId      String  @unique
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([secret])
-  @@index([userId])
   @@map("twoFactor")
 }

@@ -2,12 +2,12 @@
   "name": "OrionOps",
   "private": true,
   "scripts": {
-    "build": "tsup src/index.ts --format cjs,esm --dts",
-    "dev": "tsx src/index.ts",
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "start": "turbo run start",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "check-types": "turbo run check-types",
-    "start": "node dist/index.js"
+    "check-types": "turbo run check-types"
   },
   "devDependencies": {
     "@better-auth/cli": "^1.4.18",
