@@ -4,43 +4,54 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
+import type { Request } from 'express';
 import { prisma } from '@orionops/db';
-import { REQUIRE_ROLE_KEY } from './require-role.decorator';
-import { roleRank, WorkspaceRole } from './roles';
+
+import type { WorkspaceRole } from './roles';
+
+type ReqWithWorkspace = Request & {
+  user?: { id: string; email: string; name: string | null };
+  workspace?: { id: string; role: WorkspaceRole };
+};
+
+function getParamAsString(value: unknown): string | null {
+  if (typeof value === 'string' && value.trim()) return value;
+  if (Array.isArray(value) && typeof value[0] === 'string' && value[0].trim()) {
+    return value[0];
+  }
+  return null;
+}
 
 @Injectable()
 export class WorkspaceAccessGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const req = context.switchToHttp().getRequest<ReqWithWorkspace>();
 
-  async canActivate(ctx: ExecutionContext) {
-    const req = ctx.switchToHttp().getRequest();
-    const user = req.user as { userId: string } | undefined;
-    if (!user?.userId) throw new ForbiddenException('Not authenticated');
+    const workspaceId = getParamAsString((req.params as any)?.workspaceId);
+    const userId = req.user?.id;
 
-    const workspaceId = req.params?.workspaceId;
-    if (!workspaceId) throw new ForbiddenException('Missing workspaceId');
-
-    const membership = await prisma.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId, userId: user.userId } },
-      select: { role: true, workspaceId: true, userId: true },
-    });
-
-    if (!membership) throw new ForbiddenException('No workspace access');
-
-    const required = this.reflector.getAllAndOverride<WorkspaceRole>(
-      REQUIRE_ROLE_KEY,
-      [ctx.getHandler(), ctx.getClass()],
-    );
-
-    if (required) {
-      const ok =
-        roleRank[membership.role as WorkspaceRole] >= roleRank[required];
-      if (!ok) throw new ForbiddenException('Insufficient role');
+    if (!workspaceId) {
+      throw new ForbiddenException('workspaceId param is required');
+    }
+    if (!userId) {
+      throw new ForbiddenException('Unauthenticated');
     }
 
-    // attach for controllers/services to reuse
-    req.workspaceMembership = membership;
+    const membership = await prisma.workspaceMember.findUnique({
+      where: {
+        workspaceId_userId: { workspaceId, userId },
+      },
+      select: { role: true },
+    });
+
+    if (!membership) {
+      throw new ForbiddenException('You are not a member of this workspace');
+    }
+
+    req.workspace = {
+      id: workspaceId,
+      role: membership.role as WorkspaceRole,
+    };
 
     return true;
   }

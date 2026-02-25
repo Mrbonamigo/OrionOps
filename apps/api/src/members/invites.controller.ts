@@ -1,6 +1,6 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 
-import { BetterAuthGuard } from '../auth/guards/better-auth-guard';
+import { BetterAuthGuard } from '../auth/rbac/better-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user';
 
 import { MembersService } from './members.service';

@@ -1,6 +1,6 @@
 // apps/api/src/projects/projects.controller.ts
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
-import { BetterAuthGuard } from '../auth/guards/better-auth-guard';
+import { BetterAuthGuard } from '../auth/rbac/better-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user';
 import { ProjectsService } from './projects.service';
 import { CreateProjectDto } from './dto/create-project.dto';

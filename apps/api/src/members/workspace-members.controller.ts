@@ -1,4 +1,3 @@
-// apps/api/src/members/workspace-members.controller.ts
 import {
   Body,
   Controller,
@@ -8,42 +7,24 @@ import {
   Patch,
   Post,
   UseGuards,
-  ForbiddenException,
 } from '@nestjs/common';
-import { prisma } from '@orionops/db';
 
 import { BetterAuthGuard } from '../auth/guards/better-auth-guard';
 import { RequireRole } from '../auth/rbac/require-role.decorator';
 import { WorkspaceAccessGuard } from '../auth/rbac/workspace-access.guard';
 import type { WorkspaceRole } from '../auth/rbac/roles';
+import { WorkspaceRole as WorkspaceRoleParam } from '../auth/rbac/workspace-role.decorator';
 import { CurrentUser } from '../common/decorators/current-user';
+import type { AuthUser } from '../auth/types/auth-user';
 
 import { MembersService } from './members.service';
 import { CreateInviteDto } from './dto/create-invite.dto';
 import { UpdateMemberRoleDto } from './dto/update-member-role.dto';
 
-type AuthUser = { id: string; email: string; name: string | null };
-
 @Controller('workspaces/:workspaceId')
 @UseGuards(BetterAuthGuard, WorkspaceAccessGuard)
 export class WorkspaceMembersController {
   constructor(private readonly members: MembersService) {}
-
-  private async getActorRoleOrThrow(
-    workspaceId: string,
-    actorUserId: string,
-  ): Promise<WorkspaceRole> {
-    const membership = await prisma.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId, userId: actorUserId } },
-      select: { role: true },
-    });
-
-    if (!membership) {
-      throw new ForbiddenException('You are not a member of this workspace');
-    }
-
-    return membership.role as WorkspaceRole;
-  }
 
   @Get('members')
   @RequireRole('VIEWER')
@@ -58,13 +39,12 @@ export class WorkspaceMembersController {
     @Param('userId') userId: string,
     @Body() body: UpdateMemberRoleDto,
     @CurrentUser() actor: AuthUser,
+    @WorkspaceRoleParam() actorRole: WorkspaceRole,
   ) {
-    const actorRole = await this.getActorRoleOrThrow(workspaceId, actor.id);
-
     const out = await this.members.updateMemberRole({
       workspaceId,
       actorUserId: actor.id,
-      actorRole, // ✅ FIX: required by service contract
+      actorRole,
       targetUserId: userId,
       newRole: body.role as WorkspaceRole,
     });
@@ -104,15 +84,13 @@ export class WorkspaceMembersController {
     const role = (body.role ?? 'MEMBER') as WorkspaceRole;
     const expiresInDays = body.expiresInDays ?? 7;
 
-    const out = await this.members.createInvite({
+    return this.members.createInvite({
       workspaceId,
       actorUserId: actor.id,
       email: body.email,
       role,
       expiresInDays,
     });
-
-    return out;
   }
 
   @Post('invites/:inviteId/resend')
@@ -122,13 +100,11 @@ export class WorkspaceMembersController {
     @Param('inviteId') inviteId: string,
     @CurrentUser() actor: AuthUser,
   ) {
-    const out = await this.members.resendInvite({
+    return this.members.resendInvite({
       workspaceId,
       actorUserId: actor.id,
       inviteId,
     });
-
-    return out;
   }
 
   @Delete('invites/:inviteId')

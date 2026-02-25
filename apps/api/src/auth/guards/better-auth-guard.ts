@@ -1,4 +1,3 @@
-// apps/api/src/auth/guards/better-auth.guard.ts
 import {
   CanActivate,
   ExecutionContext,
@@ -6,43 +5,36 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { auth } from '../../better-auth.server';
+import { auth } from '../better-auth.server';
+import type { AuthUser } from '../types/auth-user';
 
-type AuthUser = { id: string; email: string; name: string | null };
-
-function toWebHeaders(req: Request): Headers {
-  const h = new Headers();
-  for (const [key, value] of Object.entries(req.headers)) {
-    if (typeof value === 'string') h.set(key, value);
-    else if (Array.isArray(value)) for (const v of value) h.append(key, v);
-  }
-  return h;
-}
+type RequestWithUser = Request & {
+  user?: AuthUser;
+  session?: unknown;
+};
 
 @Injectable()
 export class BetterAuthGuard implements CanActivate {
-  async canActivate(ctx: ExecutionContext): Promise<boolean> {
-    const req = ctx.switchToHttp().getRequest<Request>();
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const req = context.switchToHttp().getRequest<RequestWithUser>();
 
+    // Better Auth reads cookies from headers
     const session = await auth.api.getSession({
-      headers: toWebHeaders(req),
+      headers: req.headers as any,
     });
 
-    const user = (session as any)?.user as
-      | { id: string; email?: string; name?: string | null }
-      | undefined;
+    const user = (session as any)?.user;
+    if (!user?.id) {
+      throw new UnauthorizedException('Unauthenticated');
+    }
 
-    if (!user?.id) throw new UnauthorizedException('Unauthorized');
-
-    // Attach to req so @CurrentUser() and other guards can use it
-    (req as any).user = {
+    req.user = {
       id: user.id,
-      email: user.email ?? '',
+      email: user.email,
       name: user.name ?? null,
-    } satisfies AuthUser;
+    };
 
-    // Optional: expose full session if you want later
-    (req as any).authSession = session;
+    req.session = session;
 
     return true;
   }

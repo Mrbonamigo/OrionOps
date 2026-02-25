@@ -1,3 +1,4 @@
+// apps/api/src/realtime/realtime.gateway.ts
 import {
   ConnectedSocket,
   MessageBody,
@@ -7,21 +8,19 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
-import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
 import type { Server, Socket } from 'socket.io';
-import cookie from 'cookie';
-import { prisma } from '@orionops/db';
+import { ConfigService } from '@nestjs/config';
 
-type JwtPayload = {
-  sub?: string;
-  userId?: string;
-  [k: string]: unknown;
+import { auth } from '../auth/better-auth.server'; // ajuste o path se o seu canônico for outro
+import type { AuthUser } from '../auth/types/auth-user';
+
+type SocketWithData = Socket & {
+  data: { user?: AuthUser; workspaceId?: string };
 };
 
 @WebSocketGateway({
   cors: {
-    origin: process.env.WEB_URL ?? 'http://localhost:3000',
+    origin: ['http://localhost:3000'],
     credentials: true,
   },
 })
@@ -31,98 +30,59 @@ export class RealtimeGateway
   @WebSocketServer()
   server!: Server;
 
-  constructor(
-    private readonly config: ConfigService,
-    private readonly jwt: JwtService,
-  ) {}
+  constructor(private readonly config: ConfigService) {}
 
-  private getUserIdFromPayload(payload: JwtPayload): string | null {
-    const userId = payload.sub ?? payload.userId;
-    return typeof userId === 'string' && userId.length > 0 ? userId : null;
-  }
+  async handleConnection(client: SocketWithData) {
+    try {
+      const cookie = client.handshake.headers.cookie ?? '';
+      const origin =
+        (client.handshake.headers.origin as string | undefined) ??
+        this.config.get<string>('WEB_URL') ??
+        'http://localhost:3000';
 
-  private async getUserIdFromHandshake(socket: Socket): Promise<string | null> {
-    const accessSecret = this.config.get<string>('JWT_ACCESS_SECRET');
-    if (!accessSecret) return null;
+      const session = await auth.api.getSession({
+        headers: {
+          cookie,
+          origin,
+        } as any,
+      });
 
-    const cookies = cookie.parse(socket.handshake.headers.cookie ?? '');
-
-    // If you know cookie names, add them here. Otherwise we try all values.
-    const preferred = [
-      cookies['access_token'],
-      cookies['accessToken'],
-      cookies['jwt'],
-      cookies['token'],
-    ].filter(Boolean) as string[];
-
-    const candidates =
-      preferred.length > 0 ? preferred : Object.values(cookies);
-
-    for (const value of candidates) {
-      if (!value) continue;
-      try {
-        const payload = await this.jwt.verifyAsync(value, {
-          secret: accessSecret,
-        });
-
-        const userId = this.getUserIdFromPayload(payload);
-        if (userId) return userId;
-      } catch {
-        // ignore invalid cookie values
+      const user = (session as any)?.user;
+      if (!user?.id) {
+        client.disconnect(true);
+        return;
       }
-    }
 
-    return null;
-  }
-
-  async handleConnection(socket: Socket) {
-    const userId = await this.getUserIdFromHandshake(socket);
-    if (!userId) {
-      socket.disconnect(true);
-      return;
-    }
-
-    socket.data.userId = userId;
-
-    // Recommended: auto-join all workspaces the user belongs to.
-    const memberships = await prisma.workspaceMember.findMany({
-      where: { userId },
-      select: { workspaceId: true },
-    });
-
-    for (const m of memberships) {
-      await socket.join(`workspace:${m.workspaceId}`);
+      client.data.user = {
+        id: user.id,
+        email: user.email,
+        name: user.name ?? null,
+      };
+    } catch {
+      client.disconnect(true);
     }
   }
 
-  async handleDisconnect(_socket: Socket) {
+  handleDisconnect(_client: SocketWithData) {
     // noop
   }
 
-  /**
-   * Optional explicit join for UI workspace switching.
-   * Now enforced: only members can join.
-   */
+  // example: client joins workspace room
   @SubscribeMessage('workspace:join')
-  async joinWorkspace(
+  async onJoin(
+    @ConnectedSocket() client: SocketWithData,
     @MessageBody() body: { workspaceId: string },
-    @ConnectedSocket() socket: Socket,
   ) {
-    const workspaceId = body?.workspaceId?.trim();
-    if (!workspaceId) return { ok: false };
+    if (!client.data.user) {
+      client.disconnect(true);
+      return;
+    }
 
-    const userId = socket.data.userId as string | undefined;
-    if (!userId) return { ok: false };
 
-    const membership = await prisma.workspaceMember.findUnique({
-      where: { workspaceId_userId: { workspaceId, userId } },
-      select: { role: true },
-    });
+    client.join(`workspace:${body.workspaceId}`);
+    client.data.workspaceId = body.workspaceId;
 
-    if (!membership) return { ok: false };
-
-    await socket.join(`workspace:${workspaceId}`);
-    return { ok: true, role: membership.role };
+    return { ok: true };
   }
 
   emitAuditEvent(workspaceId: string, event: unknown) {
