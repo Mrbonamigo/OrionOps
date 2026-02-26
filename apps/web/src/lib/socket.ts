@@ -3,7 +3,11 @@ import { API_URL } from "./api";
 
 let socket: Socket | null = null;
 
-export function getSocket() {
+/**
+ * Returns a singleton Socket.IO client instance.
+ * Always returns a Socket (never null) after initialization.
+ */
+export function getSocket(): Socket {
   if (socket) return socket;
 
   socket = io(API_URL, {
@@ -12,4 +16,14 @@ export function getSocket() {
   });
 
   return socket;
+}
+
+/**
+ * Optional helper for dev / hot reload scenarios.
+ * Disconnects and clears the singleton instance.
+ */
+export function resetSocket() {
+  if (!socket) return;
+  socket.disconnect();
+  socket = null;
 }

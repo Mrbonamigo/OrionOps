@@ -32,6 +32,8 @@ export default function RootLayout({
           inter.variable,
           jetbrains.variable,
           "min-h-screen font-sans antialiased",
+          // Base background so every page feels consistent (Aurora adds on top in /w).
+          "bg-background text-foreground",
         ].join(" ")}
       >
         <Providers>{children}</Providers>
@@ -39,4 +41,3 @@ export default function RootLayout({
     </html>
   );
 }
-

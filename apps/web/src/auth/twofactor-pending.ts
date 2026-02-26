@@ -1,45 +1,66 @@
 // apps/web/src/auth/twofactor-pending.ts
+"use client";
+
+/**
+ * Pending 2FA state stored in sessionStorage.
+ * This allows login to redirect to /2fa/challenge with enough context
+ * (email + optional "trust this device" flag).
+ */
 
 export type PendingTwoFactor = {
-  // Optional: keep it only if your login flow returns something useful.
-  // Better Auth verify calls typically rely on cookies, not a token.
-  token?: string;
-
-  // Optional: UI copy
-  email?: string;
-
+  email: string;
+  trustDevice?: boolean;
   createdAt: number;
 };
 
-const KEY = "orionops:2fa:pending";
-const MAX_AGE_MS = 10 * 60 * 1000; // 10 minutes
+const KEY = "orionops.pendingTwoFactor.v1";
 
-export function setPendingTwoFactor(payload: Omit<PendingTwoFactor, "createdAt">) {
-  const full: PendingTwoFactor = { ...payload, createdAt: Date.now() };
-  sessionStorage.setItem(KEY, JSON.stringify(full));
+export function setPendingTwoFactor(
+  input: Omit<PendingTwoFactor, "createdAt">,
+) {
+  if (typeof window === "undefined") return;
+
+  const payload: PendingTwoFactor = {
+    ...input,
+    createdAt: Date.now(),
+  };
+
+  try {
+    window.sessionStorage.setItem(KEY, JSON.stringify(payload));
+  } catch {
+    // ignore
+  }
 }
 
 export function getPendingTwoFactor(): PendingTwoFactor | null {
-  const raw = sessionStorage.getItem(KEY);
-  if (!raw) return null;
+  if (typeof window === "undefined") return null;
 
   try {
-    const parsed = JSON.parse(raw) as PendingTwoFactor;
-    if (!parsed?.createdAt) return null;
+    const raw = window.sessionStorage.getItem(KEY);
+    if (!raw) return null;
 
-    const age = Date.now() - parsed.createdAt;
-    if (age > MAX_AGE_MS) {
-      clearPendingTwoFactor();
-      return null;
-    }
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object") return null;
 
-    return parsed;
+    const p = parsed as Partial<PendingTwoFactor>;
+    if (!p.email || typeof p.email !== "string") return null;
+
+    return {
+      email: p.email,
+      trustDevice:
+        typeof p.trustDevice === "boolean" ? p.trustDevice : undefined,
+      createdAt: typeof p.createdAt === "number" ? p.createdAt : Date.now(),
+    };
   } catch {
-    clearPendingTwoFactor();
     return null;
   }
 }
 
 export function clearPendingTwoFactor() {
-  sessionStorage.removeItem(KEY);
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(KEY);
+  } catch {
+    // ignore
+  }
 }
