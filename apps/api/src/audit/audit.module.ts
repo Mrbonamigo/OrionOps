@@ -1,9 +1,14 @@
 import { Module } from '@nestjs/common';
+import { PrismaModule } from '../db/prisma.module';
+import { AuditController } from './audit.controller';
 import { AuditService } from './audit.service';
-import { RealtimeModule } from '../realtime/realtime.module';
 
+/**
+ * Audit feature module.
+ */
 @Module({
-  imports: [RealtimeModule],
+  imports: [PrismaModule],
+  controllers: [AuditController],
   providers: [AuditService],
   exports: [AuditService],
 })

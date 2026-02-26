@@ -1,81 +1,95 @@
 import { Injectable } from '@nestjs/common';
-import { prisma } from '@orionops/db';
-import { getRequestContext } from '../common/request-context/storage';
-import { RealtimeGateway } from '../realtime/realtime.gateway';
-
-export type AuditRecordInput = {
-  workspaceId: string;
-  actorUserId?: string | null;
-
-  action: string;
-  entityType?: string | null;
-  entityId?: string | null;
-
-  before?: unknown;
-  after?: unknown;
-  metadata?: unknown;
-
-  ip?: string | null;
-  userAgent?: string | null;
-  requestId?: string | null;
-};
+import { PrismaService } from '../db/prisma.service';
 
 export type AuditListInput = {
   workspaceId: string;
-  limit?: number;
-  cursor?: string | null; // auditEvent.id
+  take: number;
+  cursor: string | null;
+
+  action: string | null;
+  entityType: string | null;
+  entityId: string | null;
+  actorUserId: string | null;
+
+  projectId: string | null;
+
+  from: Date | null; // inclusive
+  to: Date | null; // inclusive
 };
 
+function clampTake(n: number) {
+  return Math.max(1, Math.min(100, Math.floor(n)));
+}
+
+/**
+ * AuditService provides list/search functionality for AuditEvent.
+ * Cursor pagination is based on the unique "id" field.
+ *
+ * Ordering:
+ * - createdAt desc
+ * - id desc (tie-breaker)
+ *
+ * Filters:
+ * - action, entityType, entityId, actorUserId
+ * - createdAt range (from/to)
+ * - projectId via metadata.projectId (JSON path filter)
+ */
 @Injectable()
 export class AuditService {
-  constructor(private readonly realtime: RealtimeGateway) {}
-
-  async record(input: AuditRecordInput) {
-    const ctx = getRequestContext();
-
-    const ip = input.ip ?? ctx?.ip ?? null;
-    const userAgent = input.userAgent ?? ctx?.userAgent ?? null;
-    const requestId = input.requestId ?? ctx?.requestId ?? null;
-
-    const created = await prisma.auditEvent.create({
-      data: {
-        workspaceId: input.workspaceId,
-        actorUserId: input.actorUserId ?? null,
-
-        action: input.action,
-        entityType: input.entityType ?? null,
-        entityId: input.entityId ?? null,
-
-        before: (input.before as any) ?? null,
-        after: (input.after as any) ?? null,
-        metadata: (input.metadata as any) ?? null,
-
-        ip,
-        userAgent,
-        requestId,
-      },
-    });
-
-    // Realtime mirror: broadcast to workspace room
-    this.realtime.emitAuditEvent(input.workspaceId, created);
-
-    return created;
-  }
+  constructor(private readonly prisma: PrismaService) {}
 
   async list(input: AuditListInput) {
-    const take = Math.min(Math.max(Number(input.limit ?? 50) || 50, 1), 200);
+    const take = clampTake(input.take);
 
-    const rows = await prisma.auditEvent.findMany({
-      where: { workspaceId: input.workspaceId },
-      orderBy: { createdAt: 'desc' },
-      take: take + 1,
-      ...(input.cursor ? { skip: 1, cursor: { id: input.cursor } } : {}),
-    });
+    const where: any = {
+      workspaceId: input.workspaceId,
+    };
 
-    const hasNext = rows.length > take;
-    const items = hasNext ? rows.slice(0, take) : rows;
-    const nextCursor = hasNext ? (items[items.length - 1]?.id ?? null) : null;
+    if (input.action) where.action = input.action;
+    if (input.entityType) where.entityType = input.entityType;
+    if (input.entityId) where.entityId = input.entityId;
+    if (input.actorUserId) where.actorUserId = input.actorUserId;
 
-    return { items, nextCursor };
+    if (input.projectId) {
+      // Prisma JSON filter: metadata.path(["projectId"]) equals "<id>"
+      // Assumes metadata is stored as object and includes projectId.
+      where.metadata = { path: ['projectId'], equals: input.projectId };
+    }
+
+    if (input.from || input.to) {
+      where.createdAt = {};
+      if (input.from) where.createdAt.gte = input.from;
+      if (input.to) where.createdAt.lte = input.to;
+    }
+
+    // Fetch one extra item to detect nextCursor.
+    const rows = input.cursor
+      ? await this.prisma.client.auditEvent.findMany({
+          where,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: take + 1,
+          cursor: { id: input.cursor },
+          skip: 1,
+        })
+      : await this.prisma.client.auditEvent.findMany({
+          where,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: take + 1,
+        });
+
+    const hasMore = rows.length > take;
+    const events = hasMore ? rows.slice(0, take) : rows;
+    const nextCursor = hasMore ? (events[events.length - 1]?.id ?? null) : null;
+
+    return {
+      events,
+      page: {
+        nextCursor,
+        take,
+        direction: 'forward' as const,
+        sortBy: 'createdAt' as const,
+        order: 'desc' as const,
+      },
+    };
   }
 }

@@ -13,6 +13,7 @@ import { WorkspacesModule } from './workspaces/workspaces.module';
 import { AuditModule } from './audit/audit.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
+import { TasksModule } from './tasks/tasks.module';
 
 import { ThrottlerAuthGuard } from './common/guards/throttler-auth.guard';
 import { RolesGuard } from './auth/rbac/roles.guard';
@@ -31,6 +32,7 @@ import { RolesGuard } from './auth/rbac/roles.guard';
     AuditModule,
     RealtimeModule,
     ApiKeysModule,
+    TasksModule,
   ],
   controllers: [AppController],
   providers: [

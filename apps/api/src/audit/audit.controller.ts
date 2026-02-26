@@ -1,49 +1,91 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
-
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { AuditService } from './audit.service';
 
-import { BetterAuthGuard } from '../auth/guards/better-auth-guard';
-import { WorkspaceAccessGuard } from '../auth/rbac/workspace-access.guard';
-import { RequireRole } from '../auth/rbac/require-role.decorator';
+function parseTake(value: unknown, fallback = 20) {
+  const n = typeof value === 'string' ? Number(value) : fallback;
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(1, Math.min(100, Math.floor(n)));
+}
 
-import { ApiKeyGuard } from '../auth/guards/api-key.guard';
-import { ApiOrSessionGuard } from '../auth/guards/api-or-session.guard';
-import { WorkspaceContextGuard } from '../auth/rbac/workspace-context.guard';
-import { ScopeGuard } from '../auth/rbac/scope.guard';
-import { RequireScope } from '../auth/rbac/require-scope.decorator';
+function parseCursor(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const v = value.trim();
+  return v ? v : null;
+}
+
+function parseString(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const v = value.trim();
+  return v ? v : null;
+}
+
+function parseDate(value: unknown): Date | null {
+  if (typeof value !== 'string') return null;
+  const v = value.trim();
+  if (!v) return null;
+
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
 
 /**
- * We expose the same endpoint for both:
- * - Session users (ADMIN required)
- * - API keys (audit:read scope required)
+ * AuditController exposes workspace-scoped AuditEvent listing with cursor pagination.
  *
- * Guards:
- * - ApiKeyGuard (optional): reads x-api-key, injects req.auth
- * - ApiOrSessionGuard: API key OR cookie session
- * - WorkspaceContextGuard: validates workspace for both auth types
- * - ScopeGuard: applies scopes only for API keys
+ * Route:
+ * GET /workspaces/:workspaceId/audit
  *
- * Role enforcement:
- * - @RequireRole('ADMIN') still protects session users
- * - API keys bypass role checks; scopes protect them instead
+ * Query params:
+ * - take: number (1..100)
+ * - cursor: string (AuditEvent.id)
+ * - action: string
+ * - entityType: string
+ * - entityId: string
+ * - actorUserId: string
+ * - projectId: string (filters via metadata.projectId)
+ * - from: ISO date/time (inclusive)
+ * - to: ISO date/time (inclusive)
+ *
+ * Response:
+ * { ok, data: { events }, page }
  */
 @Controller('workspaces/:workspaceId/audit')
-@UseGuards(ApiKeyGuard, ApiOrSessionGuard, WorkspaceContextGuard, ScopeGuard)
 export class AuditController {
-  constructor(private readonly audit: AuditService) {}
+  constructor(private readonly auditService: AuditService) {}
 
   @Get()
-  @RequireRole('ADMIN')
-  @RequireScope('audit:read')
   async list(
     @Param('workspaceId') workspaceId: string,
-    @Query('limit') limit?: string,
-    @Query('cursor') cursor?: string,
+    @Query() query: Record<string, unknown>,
   ) {
-    return this.audit.list({
+    const take = parseTake(query.take, 20);
+    const cursor = parseCursor(query.cursor);
+
+    const action = parseString(query.action);
+    const entityType = parseString(query.entityType);
+    const entityId = parseString(query.entityId);
+    const actorUserId = parseString(query.actorUserId);
+    const projectId = parseString(query.projectId);
+
+    const from = parseDate(query.from);
+    const to = parseDate(query.to);
+
+    const result = await this.auditService.list({
       workspaceId,
-      limit: limit ? Number(limit) : 50,
-      cursor: cursor ?? null,
+      take,
+      cursor,
+      action,
+      entityType,
+      entityId,
+      actorUserId,
+      projectId,
+      from,
+      to,
     });
+
+    return {
+      ok: true,
+      data: { events: result.events },
+      page: result.page,
+    };
   }
 }
